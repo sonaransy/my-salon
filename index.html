@@ -1,198 +1,93 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <link rel="manifest" href="manifest.json" />
-  <title>Мой Салон</title>
-  <style>
-    body { font-family: -apple-system, sans-serif; margin: 0; padding: 16px; background: #f3f4f6; color: #111827; padding-bottom: 80px; }
-    .card { background: white; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-    h2 { margin: 0 0 10px 0; font-size: 18px; }
-    .summary { background: #2563eb; color: white; }
-    .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
-    .day { padding: 10px 0; background: #f9fafb; border-radius: 8px; font-size: 14px; cursor: pointer; border: 1px solid #e5e7eb; }
-    .day.active { background: #2563eb; color: white; font-weight: bold; }
-    .day.has-events { border-bottom: 3px solid #10b981; }
-    input, select, button { width: 100%; padding: 12px; margin-top: 8px; border-radius: 10px; border: 1px solid #d1d5db; box-sizing: border-box; font-size: 16px; }
-    button { background: #2563eb; color: white; border: none; font-weight: 600; cursor: pointer; }
-    .item { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #f3f4f6; }
-    .nav { position: fixed; bottom: 0; left: 0; right: 0; background: white; display: flex; border-top: 1px solid #e5e7eb; }
-    .nav button { background: none; color: #4b5563; margin: 0; border-radius: 0; font-size: 13px; padding: 12px 4px; }
-    .nav button.active { color: #2563eb; }
-  </style>
-</head>
-<body>
-
-  <!-- Экран 1: Записи и Утренняя сводка -->
-  <div id="tab-schedule">
-    <div class="card summary">
-      <h2>Доброе утро! План на сегодня</h2>
-      <div id="morning-summary">Загружаем расписание...</div>
+<div class="app">
+  <!-- Экран 1: Записи -->
+  <div id="tab-schedule" class="tab-content">
+    <div class="card summary-card">
+      <div class="summary-badge">Утренняя сводка</div>
+      <h2 id="morning-title">Доброе утро!</h2>
+      <p id="morning-summary">Загружаем расписание...</p>
     </div>
 
     <div class="card">
-      <h2>Календарь на месяц</h2>
+      <div class="cal-header">
+        <button class="icon-btn" onclick="changeMonth(-1)">‹</button>
+        <h3 id="cal-month-title">Месяц</h3>
+        <button class="icon-btn" onclick="changeMonth(1)">›</button>
+      </div>
+      <div class="weekdays">
+        <span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span>
+      </div>
       <div class="grid" id="calendar-grid"></div>
     </div>
 
     <div class="card">
-      <h2 id="selected-date-title">Записи на дату</h2>
+      <div class="section-header">
+        <h3 id="selected-date-title">Записи</h3>
+        <button class="small-btn" onclick="openBookingForm()">+ Запись</button>
+      </div>
+
+      <!-- Форма добавления / редактирования записи -->
+      <div id="booking-form" class="form-box" style="display:none;">
+        <h4 id="form-title">Новая запись</h4>
+        <input type="hidden" id="edit-booking-id" />
+        <label>Время</label>
+        <input type="time" id="book-time" value="10:00" />
+        <label>Имя клиента</label>
+        <input type="text" id="book-client" placeholder="Например: Анна" />
+        <label>Услуга</label>
+        <select id="book-service"></select>
+        <label>Заметка (формула краски, пожелания)</label>
+        <input type="text" id="book-note" placeholder="Необязательно" />
+        <div class="btn-row">
+          <button class="btn-secondary" onclick="closeBookingForm()">Отмена</button>
+          <button class="btn-primary" onclick="saveBooking()">Сохранить</button>
+        </div>
+      </div>
+
       <div id="bookings-list"></div>
-      <input type="time" id="book-time" value="10:00" />
-      <input type="text" id="book-client" placeholder="Имя клиента" />
-      <select id="book-service"></select>
-      <button onclick="addBooking()">+ Записать клиента</button>
     </div>
   </div>
 
   <!-- Экран 2: Услуги и расходники -->
-  <div id="tab-services" style="display:none;">
+  <div id="tab-services" class="tab-content" style="display:none;">
     <div class="card">
-      <h2>Услуги и себестоимость расходников</h2>
+      <h3>Услуги и расходники</h3>
+      <p class="hint">Укажите цену услуги и среднюю стоимость материалов на 1 клиента.</p>
       <div id="services-list"></div>
-      <input type="text" id="srv-name" placeholder="Название (напр. Окрашивание)" />
-      <input type="number" id="srv-price" placeholder="Цена для клиента (руб.)" />
-      <input type="number" id="srv-cost" placeholder="Расходники (краска, фольга и т.д.)" />
-      <button onclick="addService()">+ Добавить услугу</button>
+      
+      <div class="form-box" style="margin-top: 14px;">
+        <h4>Добавить услугу</h4>
+        <input type="text" id="srv-name" placeholder="Название (напр. Стрижка)" />
+        <div class="btn-row">
+          <input type="number" id="srv-price" placeholder="Цена (р.)" />
+          <input type="number" id="srv-cost" placeholder="Расходники (р.)" />
+        </div>
+        <button class="btn-primary" onclick="addService()">+ Добавить в прайс</button>
+      </div>
     </div>
   </div>
 
   <!-- Экран 3: Финансы -->
-  <div id="tab-finance" style="display:none;">
+  <div id="tab-finance" class="tab-content" style="display:none;">
     <div class="card">
-      <h2>Финансы за месяц</h2>
+      <h3 id="finance-month-title">Итоги месяца</h3>
       <div id="finance-stats"></div>
-      <button style="background:#10b981; margin-top:16px;" onclick="exportBackup()">Скачать резервную копию (JSON)</button>
+      <button class="btn-outline" onclick="exportBackup()">Скачать резервную копию (JSON)</button>
     </div>
   </div>
 
-  <!-- Нижняя навигация -->
-  <div class="nav">
-    <button class="active" onclick="switchTab('schedule', this)">Записи</button>
-    <button onclick="switchTab('services', this)">Услуги</button>
-    <button onclick="switchTab('finance', this)">Доходы</button>
-  </div>
-
-  <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js');
-    }
-
-    let db = JSON.parse(localStorage.getItem('salon_db')) || {
-      services: [
-        { id: 1, name: 'Женская стрижка', price: 45, cost: 3 },
-        { id: 2, name: 'Сложное окрашивание', price: 160, cost: 40 }
-      ],
-      bookings: []
-    };
-
-    const todayStr = new Date().toISOString().split('T')[0];
-    let selectedDate = todayStr;
-
-    function saveDB() {
-      localStorage.setItem('salon_db', JSON.stringify(db));
-      renderAll();
-    }
-
-    function switchTab(tab, btn) {
-      ['schedule', 'services', 'finance'].forEach(t => {
-        document.getElementById('tab-' + t).style.display = (t === tab) ? 'block' : 'none';
-      });
-      document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-    }
-
-    function renderCalendar() {
-      const grid = document.getElementById('calendar-grid');
-      grid.innerHTML = '';
-      const now = new Date();
-      const year = now.getFullYear();
-      const month = now.getMonth();
-      const daysInMonth = new Date(year, month + 1, 0).getDate();
-
-      for (let d = 1; d <= daysInMonth; d++) {
-        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-        const hasEvents = db.bookings.some(b => b.date === dateStr);
-        const div = document.createElement('div');
-        div.className = `day ${dateStr === selectedDate ? 'active' : ''} ${hasEvents ? 'has-events' : ''}`;
-        div.innerText = d;
-        div.onclick = () => { selectedDate = dateStr; renderAll(); };
-        grid.appendChild(div);
-      }
-    }
-
-    function addBooking() {
-      const time = document.getElementById('book-time').value;
-      const client = document.getElementById('book-client').value.trim();
-      const serviceId = Number(document.getElementById('book-service').value);
-      if (!client || !serviceId) return alert('Укажите имя и услугу');
-
-      db.bookings.push({ id: Date.now(), date: selectedDate, time, client, serviceId });
-      document.getElementById('book-client').value = '';
-      saveDB();
-    }
-
-    function addService() {
-      const name = document.getElementById('srv-name').value.trim();
-      const price = Number(document.getElementById('srv-price').value);
-      const cost = Number(document.getElementById('srv-cost').value) || 0;
-      if (!name || !price) return alert('Заполните название и цену');
-
-      db.services.push({ id: Date.now(), name, price, cost });
-      document.getElementById('srv-name').value = '';
-      document.getElementById('srv-price').value = '';
-      document.getElementById('srv-cost').value = '';
-      saveDB();
-    }
-
-    function exportBackup() {
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db));
-      const a = document.createElement('a');
-      a.href = dataStr;
-      a.download = `salon_backup_${todayStr}.json`;
-      a.click();
-    }
-
-    function renderAll() {
-      renderCalendar();
-
-      // Утренняя сводка на сегодня
-      const todayBookings = db.bookings.filter(b => b.date === todayStr).sort((a,b) => a.time.localeCompare(b.time));
-      document.getElementById('morning-summary').innerHTML = todayBookings.length
-        ? `Сегодня клиентов: <b>${todayBookings.length}</b>. Первый в <b>${todayBookings[0].time}</b> (${todayBookings[0].client}).`
-        : 'На сегодня записей пока нет.';
-
-      // Список записей на выбранный день
-      document.getElementById('selected-date-title').innerText = `Записи на ${selectedDate}`;
-      const dayBookings = db.bookings.filter(b => b.date === selectedDate).sort((a,b) => a.time.localeCompare(b.time));
-      document.getElementById('bookings-list').innerHTML = dayBookings.map(b => {
-        const srv = db.services.find(s => s.id === b.serviceId) || { name: 'Услуга', price: 0 };
-        return `<div class="item"><span><b>${b.time}</b> — ${b.client} (${srv.name})</span><span>${srv.price} р.</span></div>`;
-      }).join('') || '<p style="color:#6b7280">Нет записей</p>';
-
-      // Селект и список услуг
-      document.getElementById('book-service').innerHTML = db.services.map(s => `<option value="${s.id}">${s.name} (${s.price} р.)</option>`).join('');
-      document.getElementById('services-list').innerHTML = db.services.map(s =>
-        `<div class="item"><span>${s.name}</span><span>Цена: ${s.price} р. | Расход: ${s.cost} р.</span></div>`
-      ).join('');
-
-      // Финансы
-      let income = 0, expense = 0;
-      db.bookings.forEach(b => {
-        const srv = db.services.find(s => s.id === b.serviceId);
-        if (srv) { income += srv.price; expense += srv.cost; }
-      });
-      document.getElementById('finance-stats').innerHTML = `
-        <div class="item"><span>Выручка по записям:</span><b>${income} р.</b></div>
-        <div class="item"><span>Себестоимость расходников:</span><b>${expense} р.</b></div>
-        <div class="item"><span>Чистая прибыль:</span><b style="color:#10b981">${income - expense} р.</b></div>
-      `;
-    }
-
-    renderAll();
-  </script>
-</body>
-</html>
+  <!-- Нижняя панель навигации -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('schedule', this)">
+      <span class="nav-icon">📅</span>
+      <span>Записи</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('services', this)">
+      <span class="nav-icon">✂️</span>
+      <span>Услуги</span>
+    </button>
+    <button class="nav-btn" onclick="switchTab('finance', this)">
+      <span class="nav-icon">💰</span>
+      <span>Доходы</span>
+    </button>
+  </nav>
+</div>
